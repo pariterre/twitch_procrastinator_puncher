@@ -1,8 +1,6 @@
-import 'dart:math';
-
-import 'package:collection/collection.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/material.dart';
+import 'package:collection/collection.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_manager/twitch_app.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
 import 'package:twitch_procastinator_puncher/models/config.dart';
@@ -38,7 +36,7 @@ class _MainScreenState extends State<MainScreen> {
       authenticationFlow: TwitchAuthenticationFlow.implicit);
 
   late Future<TwitchAppManager> managerFactory = isTwitchMockActive
-      ? TwitchManagerMock.factory(
+      ? TwitchAppManagerMock.factory(
           appInfo: twitchAppInfo, debugPanelOptions: twitchDebugPanelOptions)
       : TwitchAppManager.factory(appInfo: twitchAppInfo);
   StopWatchStatus _statusWithFocus = StopWatchStatus.initializing;
@@ -319,7 +317,7 @@ class _MainScreenState extends State<MainScreen> {
 
         final participant = Participants.of(context, listen: false)
             .all
-            .firstWhereOrNull((e) => e.user.id == chatter?.id);
+            .firstWhereOrNull((e) => e.user.userId == chatter?.userId);
         _twitchManager!.chat
             .send(response.answer.formattedText(context, participant));
       }

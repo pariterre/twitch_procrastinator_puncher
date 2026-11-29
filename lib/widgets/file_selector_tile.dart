@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:filesystem_picker/filesystem_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/helpers/file_picker_interface.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
 import 'package:twitch_procastinator_puncher/models/preferenced_element.dart';
@@ -32,7 +32,7 @@ class FileSelectorTile extends StatelessWidget {
   final Function() onFileDeleted;
   final Function(PlusOrMinusSelection)? onSizeChanged;
 
-  Future<void> _pickFile(context) async {
+  Future<void> _pickFile(BuildContext context) async {
     final List<String> extensions = [];
     if (file.fileType == FileType.image) {
       extensions.addAll(['.jpg', '.png', '.jpeg']);

@@ -3,9 +3,8 @@ import 'dart:math';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart';
 import 'package:twitch_manager/twitch_app.dart';
 import 'package:twitch_procastinator_puncher/models/config.dart';
@@ -27,7 +26,6 @@ abstract class PreferencedElement {
 }
 
 class PreferencedInt extends PreferencedElement {
-  @override
   PreferencedInt(this._value);
 
   void set(int value) {
@@ -38,7 +36,7 @@ class PreferencedInt extends PreferencedElement {
     return _value;
   }
 
-  static Future<PreferencedInt> deserialize(map,
+  static Future<PreferencedInt> deserialize(int? map,
           [int defaultValue = 0]) async =>
       PreferencedInt(map ?? defaultValue);
 
@@ -56,7 +54,6 @@ class PreferencedInt extends PreferencedElement {
 }
 
 class PreferencedBool extends PreferencedElement {
-  @override
   PreferencedBool(this._value);
 
   void set(bool value) {
@@ -67,7 +64,7 @@ class PreferencedBool extends PreferencedElement {
     return _value;
   }
 
-  static Future<PreferencedBool> deserialize(map,
+  static Future<PreferencedBool> deserialize(bool? map,
           [bool defaultValue = false]) async =>
       PreferencedBool(map ?? defaultValue);
 
@@ -85,7 +82,6 @@ class PreferencedBool extends PreferencedElement {
 }
 
 class PreferencedColor extends PreferencedElement {
-  @override
   PreferencedColor(this._value);
 
   void set(Color value) {
@@ -93,10 +89,10 @@ class PreferencedColor extends PreferencedElement {
   }
 
   int serialize() {
-    return int.parse('0x${_value.toHexString()}');
+    return _value.toARGB32();
   }
 
-  static Future<PreferencedColor> deserialize(value,
+  static Future<PreferencedColor> deserialize(int? value,
           [defaultValue = 0xFF000000]) async =>
       PreferencedColor(Color(value ?? defaultValue));
 
@@ -114,7 +110,6 @@ class PreferencedColor extends PreferencedElement {
 }
 
 class PreferencedDuration extends PreferencedElement {
-  @override
   PreferencedDuration(this._value);
 
   void set(Duration value) {
@@ -125,11 +120,12 @@ class PreferencedDuration extends PreferencedElement {
     return _value.inSeconds;
   }
 
-  static Future<PreferencedDuration> deserialize(map,
+  static Future<PreferencedDuration> deserialize(int? map,
           [int defaultValue = 0]) async =>
       PreferencedDuration(Duration(seconds: map ?? defaultValue));
 
-  static PreferencedDuration deserializeSync(map, [int defaultValue = 0]) =>
+  static PreferencedDuration deserializeSync(int? map,
+          [int defaultValue = 0]) =>
       PreferencedDuration(Duration(seconds: map ?? defaultValue));
 
   Duration _value;
@@ -250,7 +246,8 @@ class PreferencedImageFile extends PreferencedFile {
     return super.serialize()..addAll({'size': _size});
   }
 
-  static Future<PreferencedImageFile> deserialize(map) async {
+  static Future<PreferencedImageFile> deserialize(
+      Map<String, dynamic>? map) async {
     if (kIsWeb) {
       final raw = map?['raw'];
       if (raw == null) return PreferencedImageFile();
@@ -317,7 +314,8 @@ class PreferencedSoundFile extends PreferencedFile {
     return super.serialize()..addAll({'volume': volume});
   }
 
-  static Future<PreferencedSoundFile> deserialize(map) async {
+  static Future<PreferencedSoundFile> deserialize(
+      Map<String, dynamic>? map) async {
     if (kIsWeb) {
       final raw = map?['raw'];
       if (raw == null) {
@@ -397,7 +395,7 @@ class PreferencedText extends PreferencedElement {
     if (onChanged != null) onChanged!();
   }
 
-  static Future<PreferencedText> deserialize(map,
+  static Future<PreferencedText> deserialize(Map<String, dynamic>? map,
           [String defaultValue = '']) async =>
       deserializeSync(map, defaultValue);
 
@@ -409,11 +407,8 @@ class PreferencedText extends PreferencedElement {
     return PreferencedText(text, color: color, font: font);
   }
 
-  Map<String, dynamic> serialize() => {
-        'text': _text,
-        'color': int.parse('0x${_color.toHexString()}'),
-        'font': _font.index
-      };
+  Map<String, dynamic> serialize() =>
+      {'text': _text, 'color': _color.toARGB32(), 'font': _font.index};
 }
 
 class UnformattedPreferencedText extends PreferencedText {
@@ -496,13 +491,15 @@ class AutomaticReponsePreferenced extends PreferencedElement {
     if (onChanged != null) onChanged!();
   }
 
-  static AutomaticReponsePreferenced deserializeSync(map) =>
+  static AutomaticReponsePreferenced deserializeSync(
+          Map<String, dynamic>? map) =>
       AutomaticReponsePreferenced(
         command: map?['command'],
         answer: UnformattedPreferencedText.deserializeSync(map?['answer']),
       );
 
-  static Future<AutomaticReponsePreferenced> deserialize(map) async =>
+  static Future<AutomaticReponsePreferenced> deserialize(
+          Map<String, dynamic>? map) async =>
       deserializeSync(map);
 
   Map<String, dynamic> serialize() =>
@@ -591,7 +588,8 @@ class RewardRedemptionPreferenced extends PreferencedElement {
     return out;
   }
 
-  static RewardRedemptionPreferenced deserializeSync(map) =>
+  static RewardRedemptionPreferenced deserializeSync(
+          Map<String, dynamic>? map) =>
       RewardRedemptionPreferenced(
         rewardRedemption: RewardRedemption.values[map?['rewardRedemption']],
         title: map?['title'] ?? '',
@@ -602,7 +600,8 @@ class RewardRedemptionPreferenced extends PreferencedElement {
         isSavedToTwitch: map?['isSavedToTwitch'] ?? false,
       );
 
-  static Future<RewardRedemptionPreferenced> deserialize(map) async =>
+  static Future<RewardRedemptionPreferenced> deserialize(
+          Map<String, dynamic>? map) async =>
       deserializeSync(map);
 
   Map<String, dynamic> serialize() => {

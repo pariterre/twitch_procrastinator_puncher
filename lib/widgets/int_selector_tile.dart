@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
 
 class _DigitOnly extends TextInputFormatter {

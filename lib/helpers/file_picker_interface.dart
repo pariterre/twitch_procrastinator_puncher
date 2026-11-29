@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart' as fp;
 import 'package:file_sender/file_sender.dart';
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:universal_html/html.dart' as html;
 import 'package:web_socket_client/web_socket_client.dart' as ws;
 
@@ -16,15 +17,19 @@ class FilePickerInterface {
   bool _hasTestedConnexionToFileSender = false;
   bool _hasConnexionToFileSender = false;
 
-  Future<Uint8List?> pickFile(context) async {
+  Future<Uint8List?> pickFile(BuildContext context) async {
     // Test if the port 3004 is listened to. If so, use the file_sender plugin,
     // otherwise use the file_picker plugin
     if (!_hasTestedConnexionToFileSender) await _testConnexion();
+    if (!context.mounted) return null;
 
     if (_hasConnexionToFileSender) {
       return await showFileSenderPickDialog(context, port: _port);
     } else {
-      return (await fp.FilePicker.platform.pickFiles())?.files[0].bytes;
+      final file = await fp.FilePicker.pickFile();
+      if (file == null || (await file.length() == 0)) return null;
+
+      return file.readAsBytes();
     }
   }
 
@@ -39,11 +44,12 @@ class FilePickerInterface {
     _hasTestedConnexionToFileSender = true;
   }
 
-  Future<void> saveFile(context,
+  Future<void> saveFile(BuildContext context,
       {required String data, required String filename}) async {
     // Test if the port 3004 is listened to. If so, use the file_sender plugin,
     // otherwise use the file_picker plugin
     if (!_hasTestedConnexionToFileSender) await _testConnexion();
+    if (!context.mounted) return;
 
     if (_hasConnexionToFileSender) {
       await showFileSenderSaveDialog(context, data: data, port: _port);

@@ -7,14 +7,13 @@ enum Language {
 }
 
 class PreferencedLanguage extends PreferencedElement {
-  @override
   PreferencedLanguage(this._current);
 
   int serialize() {
     return _current.index;
   }
 
-  static Future<PreferencedLanguage> deserialize(map,
+  static Future<PreferencedLanguage> deserialize(int? map,
           [int defaultValue = 0]) async =>
       PreferencedLanguage(Language.values[map ?? defaultValue]);
 

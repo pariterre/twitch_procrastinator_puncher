@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:twitch_procastinator_puncher/helpers/file_picker_interface.dart';
@@ -137,26 +136,26 @@ class AppPreferences with ChangeNotifier {
   void newAutomaticResponse() {
     automaticResponses.add(AutomaticReponsePreferenced(
         command: '', answer: UnformattedPreferencedText('')));
-    automaticResponses.last.onChanged = _save;
-    _save();
+    automaticResponses.last.onChanged = _markAsReadyToSave;
+    _markAsReadyToSave();
   }
 
   void removeAutomaticResponseAt(int index) {
     automaticResponses.removeAt(index);
-    _save();
+    _markAsReadyToSave();
   }
 
   // Some options for the reward redemption
   List<RewardRedemptionPreferenced> rewardRedemptions;
   void newRewardRedemption() {
     rewardRedemptions.add(RewardRedemptionPreferenced());
-    rewardRedemptions.last.onChanged = _save;
-    _save();
+    rewardRedemptions.last.onChanged = _markAsReadyToSave;
+    _markAsReadyToSave();
   }
 
   void removeRewardRedemptionAt(int index) {
     rewardRedemptions.removeAt(index);
-    _save();
+    _markAsReadyToSave();
   }
 
   // Some options for the hall of fame
@@ -225,8 +224,21 @@ class AppPreferences with ChangeNotifier {
   }
 
   ///
+  /// Mark the current internal state as having modifications
+  void _markAsReadyToSave() async {
+    _isReadyToSave = true;
+    notifyListeners();
+  }
+
+  bool _isReadyToSave = false;
+  bool get isReadyToSave => _isReadyToSave;
+
+  ///
   /// Save the current preferences to a file
-  void _save() async {
+  void save() async {
+    if (!_isReadyToSave) return;
+
+    _isReadyToSave = false;
     if (kIsWeb) {
       final prefs = await SharedPreferences.getInstance();
       prefs.setString(preferencesFilename, jsonEncode(serialize()));
@@ -238,7 +250,7 @@ class AppPreferences with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> exportWeb(context) async {
+  Future<void> exportWeb(BuildContext context) async {
     if (!kIsWeb) throw 'exportWeb only works on web-based interface';
 
     const encoder = JsonEncoder.withIndent('\t');
@@ -248,7 +260,7 @@ class AppPreferences with ChangeNotifier {
         .saveFile(context, data: text, filename: preferencesFilename);
   }
 
-  Future<void> importWeb(context) async {
+  Future<void> importWeb(BuildContext context) async {
     if (!kIsWeb) throw 'importWeb only works on web-based interface';
 
     final result = await FilePickerInterface.instance.pickFile(context);
@@ -257,7 +269,7 @@ class AppPreferences with ChangeNotifier {
     final loadedPreferences = json.decode(utf8.decode(result));
 
     updateFromSerialized(loadedPreferences);
-    _save();
+    _markAsReadyToSave();
   }
 
   // CONSTRUCTOR AND ACCESSORS
@@ -270,7 +282,7 @@ class AppPreferences with ChangeNotifier {
   ///
   /// Main constructor of the AppPreferences. If [reload] is false, then the
   /// previously saved folder is ignored
-  static Future<AppPreferences> factory({reload = true}) async {
+  static Future<AppPreferences> factory({bool reload = true}) async {
     Future<String?> readPreferences() async {
       // Read the previously saved preference file if it exists
       if (kIsWeb) {
@@ -436,6 +448,7 @@ class AppPreferences with ChangeNotifier {
     this.fontPomodoro = AppFonts.values[fontPomodoro];
     this.fontHallOfFame = AppFonts.values[fontHallOfFame];
     this.textColorHallOfFame = Color(textColorHallOfFame);
+    _isReadyToSave = false;
   }
 
   // INTERNAL METHODS
@@ -475,8 +488,7 @@ class AppPreferences with ChangeNotifier {
         'backgroundColor': backgroundColor.serialize(),
         'backgroundColorHallOfFame': backgroundColorHallOfFame.serialize(),
         'fontPomodoro': fontPomodoro.index,
-        'textColorHallOfFame':
-            int.parse('0x${textColorHallOfFame.toHexString()}'),
+        'textColorHallOfFame': textColorHallOfFame.toARGB32(),
         'textDuringInitialization': textDuringInitialization.serialize(),
         'textDuringPreSessionCountdown':
             textDuringPreSessionCountdown.serialize(),
@@ -605,12 +617,12 @@ class AppPreferences with ChangeNotifier {
     textColorHallOfFame = Color(_defaultValues['textColorHallOfFame']);
     fontHallOfFame = AppFonts.values[_defaultValues['fontHallOfFame']];
 
-    _save();
+    _markAsReadyToSave();
   }
 
   ///
   /// Reset the app configuration to their original values
-  void updateFromSerialized(map) async {
+  void updateFromSerialized(Map<String, dynamic> map) async {
     texts = await PreferencedLanguage.deserialize(map['texts']);
     nbSessions = await PreferencedInt.deserialize(map['nbSessions']);
     usePreSessionCountdown = await PreferencedBool.deserialize(
@@ -688,7 +700,7 @@ class AppPreferences with ChangeNotifier {
 
   void _addAllCallbacks() {
     // Set the necessary callback
-    texts.onChanged = _save;
+    texts.onChanged = _markAsReadyToSave;
     nbSessions.onChanged = () async {
       if (sessionDurations.length < nbSessions.value) {
         for (int i = sessionDurations.length; i < nbSessions.value; i++) {
@@ -696,13 +708,13 @@ class AppPreferences with ChangeNotifier {
               sessionDurations.isNotEmpty
                   ? sessionDurations[0].value.inSeconds
                   : _defaultValues['sessionDuration']));
-          sessionDurations.last.onChanged = _save;
+          sessionDurations.last.onChanged = _markAsReadyToSave;
 
           pauseDurations.add(await PreferencedDuration.deserialize(
               pauseDurations.isNotEmpty
                   ? pauseDurations[0].value.inSeconds
                   : _defaultValues['pauseDuration']));
-          pauseDurations.last.onChanged = _save;
+          pauseDurations.last.onChanged = _markAsReadyToSave;
         }
       } else if (sessionDurations.length > nbSessions.value) {
         for (int i = sessionDurations.length - 1; i >= nbSessions.value; i--) {
@@ -712,73 +724,73 @@ class AppPreferences with ChangeNotifier {
       } else {
         // Do nothing
       }
-      _save();
+      _markAsReadyToSave();
     };
-    _nextTimeAskingForACoffee.onChanged = _save;
-    usePreSessionCountdown.onChanged = _save;
-    preSessionCountdownDuration.onChanged = _save;
-    managerSessionIndividually.onChanged = _save;
+    _nextTimeAskingForACoffee.onChanged = _markAsReadyToSave;
+    usePreSessionCountdown.onChanged = _markAsReadyToSave;
+    preSessionCountdownDuration.onChanged = _markAsReadyToSave;
+    managerSessionIndividually.onChanged = _markAsReadyToSave;
 
     for (final duration in sessionDurations) {
-      duration.onChanged = _save;
+      duration.onChanged = _markAsReadyToSave;
     }
     for (final duration in pauseDurations) {
-      duration.onChanged = _save;
+      duration.onChanged = _markAsReadyToSave;
     }
-    countdownBackgroundImage.onChanged = _save;
+    countdownBackgroundImage.onChanged = _markAsReadyToSave;
     countdownBackgroundImage.lastVisitedFolderCallback = _setLastVisited;
-    activeBackgroundImage.onChanged = _save;
+    activeBackgroundImage.onChanged = _markAsReadyToSave;
     activeBackgroundImage.lastVisitedFolderCallback = _setLastVisited;
-    pauseBackgroundImage.onChanged = _save;
+    pauseBackgroundImage.onChanged = _markAsReadyToSave;
     pauseBackgroundImage.lastVisitedFolderCallback = _setLastVisited;
-    endBackgroundImage.onChanged = _save;
+    endBackgroundImage.onChanged = _markAsReadyToSave;
     endBackgroundImage.lastVisitedFolderCallback = _setLastVisited;
 
-    endCountdownSound.onChanged = _save;
+    endCountdownSound.onChanged = _markAsReadyToSave;
     endCountdownSound.lastVisitedFolderCallback = _setLastVisited;
-    endActiveSessionSound.onChanged = _save;
+    endActiveSessionSound.onChanged = _markAsReadyToSave;
     endActiveSessionSound.lastVisitedFolderCallback = _setLastVisited;
-    endPauseSessionSound.onChanged = _save;
+    endPauseSessionSound.onChanged = _markAsReadyToSave;
     endPauseSessionSound.lastVisitedFolderCallback = _setLastVisited;
-    endWorkingSound.onChanged = _save;
+    endWorkingSound.onChanged = _markAsReadyToSave;
     endWorkingSound.lastVisitedFolderCallback = _setLastVisited;
 
-    backgroundColor.onChanged = _save;
-    backgroundColorHallOfFame.onChanged = _save;
+    backgroundColor.onChanged = _markAsReadyToSave;
+    backgroundColorHallOfFame.onChanged = _markAsReadyToSave;
 
-    textDuringInitialization.onChanged = _save;
-    textDuringPreSessionCountdown.onChanged = _save;
-    textDuringActiveSession.onChanged = _save;
-    textDuringPauseSession.onChanged = _save;
-    textDuringPause.onChanged = _save;
-    textDone.onChanged = _save;
+    textDuringInitialization.onChanged = _markAsReadyToSave;
+    textDuringPreSessionCountdown.onChanged = _markAsReadyToSave;
+    textDuringActiveSession.onChanged = _markAsReadyToSave;
+    textDuringPauseSession.onChanged = _markAsReadyToSave;
+    textDuringPause.onChanged = _markAsReadyToSave;
+    textDone.onChanged = _markAsReadyToSave;
 
     for (var automaticResponse in automaticResponses) {
-      automaticResponse.onChanged = _save;
+      automaticResponse.onChanged = _markAsReadyToSave;
     }
 
     for (var rewardRedemption in rewardRedemptions) {
-      rewardRedemption.onChanged = _save;
+      rewardRedemption.onChanged = _markAsReadyToSave;
     }
 
-    saveToTextFile.onChanged = _save;
-    useHallOfFame.onChanged = _save;
-    mustFollowForFaming.onChanged = _save;
+    saveToTextFile.onChanged = _markAsReadyToSave;
+    useHallOfFame.onChanged = _markAsReadyToSave;
+    mustFollowForFaming.onChanged = _markAsReadyToSave;
 
-    textTimerHasStarted.onChanged = _save;
-    textTimerPreSessionCountdownHasEnded.onChanged = _save;
-    textTimerActiveSessionHasEnded.onChanged = _save;
-    textTimerPauseHasEnded.onChanged = _save;
-    textTimerWorkingHasEnded.onChanged = _save;
-    textNewcomersGreetings.onChanged = _save;
-    textUserHasConnectedGreetings.onChanged = _save;
-    textBlacklist.onChanged = _save;
+    textTimerHasStarted.onChanged = _markAsReadyToSave;
+    textTimerPreSessionCountdownHasEnded.onChanged = _markAsReadyToSave;
+    textTimerActiveSessionHasEnded.onChanged = _markAsReadyToSave;
+    textTimerPauseHasEnded.onChanged = _markAsReadyToSave;
+    textTimerWorkingHasEnded.onChanged = _markAsReadyToSave;
+    textNewcomersGreetings.onChanged = _markAsReadyToSave;
+    textUserHasConnectedGreetings.onChanged = _markAsReadyToSave;
+    textBlacklist.onChanged = _markAsReadyToSave;
 
-    hallOfFameScrollVelocity.onChanged = _save;
-    textHallOfFameTitle.onChanged = _save;
-    textHallOfFameName.onChanged = _save;
-    textHallOfFameToday.onChanged = _save;
-    textHallOfFameAlltime.onChanged = _save;
-    textHallOfFameTotal.onChanged = _save;
+    hallOfFameScrollVelocity.onChanged = _markAsReadyToSave;
+    textHallOfFameTitle.onChanged = _markAsReadyToSave;
+    textHallOfFameName.onChanged = _markAsReadyToSave;
+    textHallOfFameToday.onChanged = _markAsReadyToSave;
+    textHallOfFameAlltime.onChanged = _markAsReadyToSave;
+    textHallOfFameTotal.onChanged = _markAsReadyToSave;
   }
 }

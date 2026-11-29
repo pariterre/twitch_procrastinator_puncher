@@ -1,11 +1,10 @@
 import 'dart:io';
 
 import 'package:arrow_pad/arrow_pad.dart';
-import 'package:dropdown_model_list/drop_down/model.dart';
 import 'package:dropdown_model_list/drop_down/select_drop_list.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
 import 'package:twitch_procastinator_puncher/models/config.dart';
 import 'package:twitch_procastinator_puncher/models/enums.dart';
@@ -28,6 +27,7 @@ import 'package:twitch_procastinator_puncher/widgets/int_selector_tile.dart';
 import 'package:twitch_procastinator_puncher/widgets/language_selector.dart';
 import 'package:twitch_procastinator_puncher/widgets/plus_or_minus.dart';
 import 'package:twitch_procastinator_puncher/widgets/plus_or_minus_tile.dart';
+import 'package:twitch_procastinator_puncher/widgets/save_button.dart';
 import 'package:twitch_procastinator_puncher/widgets/string_selector_tile.dart';
 import 'package:twitch_procastinator_puncher/widgets/time_selector_tile.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -128,6 +128,7 @@ class ConfigurationBoard extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const SaveButton(),
             const LanguageSelector(),
             SizedBox(width: padding * 2),
             if (!kIsWeb)
@@ -200,7 +201,7 @@ class ConfigurationBoard extends StatelessWidget {
           );
   }
 
-  Widget _buildController(context) {
+  Widget _buildController(BuildContext context) {
     final preferences = AppPreferences.of(context);
     final pomodoro = PomodoroStatus.of(context, listen: false);
     final padding = ThemePadding.normal(context);
@@ -595,8 +596,8 @@ class ConfigurationBoard extends StatelessWidget {
     );
   }
 
-  void _moveText(
-      context, Function(Offset) textPointer, PressDirection direction) {
+  void _moveText(BuildContext context, Function(Offset) textPointer,
+      PressDirection direction) {
     final windowHeight = MediaQuery.of(context).size.height;
     switch (direction) {
       case PressDirection.up:
@@ -1177,7 +1178,7 @@ class ConfigurationBoard extends StatelessWidget {
   }
 
   Widget _buildStringSelectorTile(
-    context, {
+    BuildContext context, {
     required String title,
     required PreferencedText plainText,
     StopWatchStatus? focus,
@@ -1218,7 +1219,7 @@ class ConfigurationBoard extends StatelessWidget {
   }
 
   Widget _buildRewardRedemptionSelectorTile(
-    context, {
+    BuildContext context, {
     required String hint,
     required RewardRedemptionPreferenced reward,
     required Function({required TypesOfModification modification}) onSaved,
@@ -1282,23 +1283,25 @@ class ConfigurationBoard extends StatelessWidget {
               Expanded(
                 child: SelectDropList(
                     key: ValueKey(reward.hashCode),
-                    paddingTop: padding / 2,
+                    padding: EdgeInsets.only(top: padding / 2),
                     heightBottomContainer:
                         20 + (RewardRedemption.values.length - 1) * 42,
-                    itemSelected: OptionItem(
-                        id: reward.rewardRedemption.index.toString(),
-                        title: reward.rewardRedemption.name(context)),
-                    dropListModel: DropListModel(RewardRedemption.values
+                    itemSelected: OptionItems(
+                        model: reward.rewardRedemption.index.toString(),
+                        displayTitle: reward.rewardRedemption.name(context)),
+                    dropListModel: DropdownListModel(RewardRedemption.values
                         .where((e) => e != RewardRedemption.none)
                         .map(
-                          (e) => OptionItem(
-                              id: e.index.toString(), title: e.name(context)),
+                          (e) => OptionItems(
+                              model: e.index.toString(),
+                              displayTitle: e.name(context)),
                         )
                         .toList()),
+                    hintText: '',
                     showIcon: false,
                     showArrowIcon: true,
                     onOptionSelected: (value) => reward.rewardRedemption =
-                        RewardRedemption.values[int.parse(value.id!)]),
+                        RewardRedemption.values[int.parse(value.model!)]),
               ),
               IconButton(
                   onPressed: () =>
@@ -1313,7 +1316,7 @@ class ConfigurationBoard extends StatelessWidget {
   }
 
   Widget _buildAutomaticResponseTile(
-    context, {
+    BuildContext context, {
     required String hint,
     required AutomaticReponsePreferenced automaticResponses,
     required Function() onDeleted,

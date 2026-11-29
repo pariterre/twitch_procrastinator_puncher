@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
 
 class InfoTooltip extends StatelessWidget {

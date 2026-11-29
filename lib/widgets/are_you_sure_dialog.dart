@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/providers/app_preferences.dart';
 
 class AreYouSureDialog extends StatelessWidget {

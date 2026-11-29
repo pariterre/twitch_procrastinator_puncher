@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/models/config.dart';
 import 'package:twitch_procastinator_puncher/models/preferenced_element.dart';
 import 'package:twitch_procastinator_puncher/providers/app_preferences.dart';
@@ -15,7 +15,7 @@ class PomodoroTimer extends StatelessWidget {
   // This is so during initialization phase, one can see what they are modifying
   final StopWatchStatus textWithFocus;
 
-  StopWatchStatus _statusToShow(context) {
+  StopWatchStatus _statusToShow(BuildContext context) {
     final pomodoro = PomodoroStatus.of(context);
 
     return pomodoro.stopWatchStatus == StopWatchStatus.initializing
@@ -23,7 +23,7 @@ class PomodoroTimer extends StatelessWidget {
         : pomodoro.stopWatchStatus;
   }
 
-  Widget _buildText(context) {
+  Widget _buildText(BuildContext context) {
     final windowHeight = MediaQuery.of(context).size.height;
     final preferences = AppPreferences.of(context);
 
@@ -70,7 +70,7 @@ class PomodoroTimer extends StatelessWidget {
     );
   }
 
-  Widget _buildImage(context) {
+  Widget _buildImage(BuildContext context) {
     final windowHeight = MediaQuery.of(context).size.height;
     final preferences = AppPreferences.of(context);
 

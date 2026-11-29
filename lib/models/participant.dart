@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_manager/twitch_app.dart';
 
 class Participant {
@@ -28,9 +28,9 @@ class Participant {
     connectedSince = null;
   }
 
-  static Participant deserialize(map) => Participant(
+  static Participant deserialize(Map<String, dynamic> map) => Participant(
       user: TwitchUser(
-        id: map['user_id'] ?? '-1',
+        userId: map['user_id'] ?? '-1',
         login: map['login'] ?? '-1',
         displayName: map['username'] ?? '-1',
       ),
@@ -38,7 +38,7 @@ class Participant {
       sessionsDoneToday: map['sessionsDoneToday'] ?? 0);
 
   Map<String, dynamic> serialize() => {
-        'user_id': user.id,
+        'user_id': user.userId,
         'login': user.login,
         'username': user.displayName,
         'sessionDone': sessionsDone,

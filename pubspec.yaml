@@ -9,34 +9,35 @@ dependencies:
   flutter:
     sdk: flutter
   collection: ^1.19.1
-  cupertino_icons: ^1.0.2
+  cupertino_icons: ^2.0.0
   path: ^1.8.3
   path_provider: ^2.0.15
   filesystem_picker: ^4.1.0
   provider: ^6.0.5
-  arrow_pad: ^0.2.0
-  flutter_colorpicker: ^1.0.3
+  arrow_pad: ^1.0.0
+  chroma_picker: ^0.1.0
   audioplayers: ^6.1.0
   twitch_manager:
     path: ./plugins/twitch_manager
-  window_manager: ^0.4.2
+  window_manager: ^0.7.1
   url_launcher: ^6.1.11
-  google_fonts: ^6.2.0
+  google_fonts: ^9.0.0
   infinite_carousel: ^1.0.3
   shared_preferences: ^2.2.0
-  file_picker: ^8.0.0+1
+  file_picker: ^13.4.1
   universal_html: ^2.2.3
   image_picker: ^1.0.2
-  web_socket_client: ^0.1.0
+  web_socket_client: ^0.2.1
   file_sender:
     path: ./plugins/file_sender
-  dropdown_model_list: ^2.0.2
+  dropdown_model_list: ^3.0.2
   logging: ^1.3.0
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true

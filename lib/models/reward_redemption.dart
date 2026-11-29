@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/providers/app_preferences.dart';
 
 enum RewardRedemption {
@@ -6,7 +7,7 @@ enum RewardRedemption {
   nextPauseIsLonger,
   nextSessionIslonger;
 
-  String name(context) {
+  String name(BuildContext context) {
     final texts = AppPreferences.of(context, listen: false).texts;
     switch (this) {
       case RewardRedemption.none:

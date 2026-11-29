@@ -1,19 +1,22 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+import 'package:chroma_picker/chroma_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
 import 'package:twitch_procastinator_puncher/widgets/info_tooltip.dart';
 
-void pickColorDialog(context,
+void pickColorDialog(BuildContext context,
     {required Color currentColor,
     required Function(Color) onColorChanged}) async {
   await showDialog<Color>(
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('Pick a color!'),
-      content: SingleChildScrollView(
-        child: ColorPicker(
-          pickerColor: currentColor,
-          onColorChanged: onColorChanged,
+      content: Material(
+        child: SingleChildScrollView(
+          child: ColorPicker(
+            pickerColor: currentColor,
+            onColorChanged: onColorChanged,
+            labelTypes: const [],
+          ),
         ),
       ),
       actions: <Widget>[

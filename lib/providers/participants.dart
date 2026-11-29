@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:twitch_manager/twitch_app.dart';
@@ -94,7 +94,7 @@ class Participants extends ChangeNotifier {
     for (final identifier in (_blacklist ?? [])) {
       all.removeWhere((e) => (e.user.displayName == identifier ||
           e.user.login == identifier ||
-          e.user.id == identifier));
+          e.user.userId == identifier));
     }
 
     notifyListeners();
@@ -272,7 +272,7 @@ class Participants extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> exportWeb(context) async {
+  Future<void> exportWeb(BuildContext context) async {
     if (!kIsWeb) throw 'exportWeb only works on web-based interface';
 
     const encoder = JsonEncoder.withIndent('  ');
@@ -281,7 +281,7 @@ class Participants extends ChangeNotifier {
         .saveFile(context, data: text, filename: _saveFilename);
   }
 
-  Future<void> importWeb(context) async {
+  Future<void> importWeb(BuildContext context) async {
     if (!kIsWeb) throw 'importWeb only works on web-based interface';
 
     final result = await FilePickerInterface.instance.pickFile(context);

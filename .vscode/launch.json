@@ -10,7 +10,6 @@
             "type": "dart",
             "program": "lib/main.dart",
             "args": [
-                "--web-browser-flag=--disable-web-security", 
                 "--dart-define=PROCRASPUNCHER_USE_TWITCH_MOCK=true"
             ],
         },
