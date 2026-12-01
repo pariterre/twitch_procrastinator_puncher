@@ -57,10 +57,9 @@ class _MainScreenState extends State<MainScreen> {
     pomodoro.finishedWorkingGuiCallback = _workingDone;
 
     final preferences = AppPreferences.of(context, listen: false);
-    if (preferences.shouldAskToBuyMeACoffee) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _showBuyMeACoffeeDialog());
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (preferences.shouldAskToBuyMeACoffee) _showBuyMeACoffeeDialog();
+    });
   }
 
   void _showBuyMeACoffeeDialog() async {

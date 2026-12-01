@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
+import 'package:twitch_procastinator_puncher/providers/app_preferences.dart';
 import 'package:twitch_procastinator_puncher/widgets/info_tooltip.dart';
 
 class CheckboxTile extends StatefulWidget {
@@ -22,6 +23,15 @@ class CheckboxTile extends StatefulWidget {
 
 class _CheckboxTileState extends State<CheckboxTile> {
   late bool _value = widget.value;
+
+  @override
+  void didUpdateWidget(covariant CheckboxTile oldWidget) {
+    final preferences = AppPreferences.of(context, listen: false);
+    if (preferences.forceUpdateFields) {
+      _value = widget.value;
+    }
+    super.didUpdateWidget(oldWidget);
+  }
 
   @override
   Widget build(BuildContext context) {

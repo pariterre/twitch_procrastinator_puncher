@@ -11,6 +11,7 @@ import 'package:twitch_manager/twitch_app.dart';
 import 'package:twitch_procastinator_puncher/helpers/file_picker_interface.dart';
 import 'package:twitch_procastinator_puncher/models/config.dart';
 import 'package:twitch_procastinator_puncher/models/participant.dart';
+import 'package:twitch_procastinator_puncher/providers/cloud_manager.dart';
 
 List<String> _extractUsersFromString(String value) {
   final List<String> out = value.split(';');
@@ -24,6 +25,9 @@ List<String> _extractUsersFromString(String value) {
 }
 
 class Participants extends ChangeNotifier {
+  DateTime? _savedAt;
+  DateTime? get savedAt => _savedAt;
+
   TwitchAppManager? _twitchManager;
   set twitchManager(TwitchAppManager manager) {
     _twitchManager = manager;
@@ -54,7 +58,7 @@ class Participants extends ChangeNotifier {
       }
     }
     disconnectAll(); // They will be reconnected automatically
-    _save();
+    save();
     notifyListeners();
   }
 
@@ -215,25 +219,37 @@ class Participants extends ChangeNotifier {
       }
     }
 
-    final participantsAsString = await readParticipantFromDisk();
-    Map<String, dynamic>? savedParticipants;
-    if (reload && participantsAsString != null) {
-      try {
-        savedParticipants = jsonDecode(participantsAsString);
-      } catch (_) {
-        savedParticipants = null;
+    DateTime? savedAt;
+    final List<Participant> participants = [];
+    if (CloudManager.instance.isConnected) {
+      final participantsTp = (await CloudManager.instance.fetchParticipants());
+      savedAt = participantsTp?._savedAt;
+      participants.addAll(participantsTp?.all ?? []);
+    } else {
+      final participantsAsString = await readParticipantFromDisk();
+      Map<String, dynamic>? savedParticipants;
+      if (reload && participantsAsString != null) {
+        try {
+          savedParticipants = jsonDecode(participantsAsString);
+        } catch (_) {
+          savedParticipants = null;
+        }
       }
+      savedAt = savedParticipants?['savedAt'] == null
+          ? null
+          : DateTime.parse(savedParticipants!['savedAt']!);
+      participants.addAll((savedParticipants?['participants'] as List?)
+              ?.map<Participant>((map) => Participant.deserialize(map))
+              .toList() ??
+          []);
     }
 
-    final participants = (savedParticipants?['participants'] as List?)
-            ?.map<Participant>((map) => Participant.deserialize(map))
-            .toList() ??
-        [];
     for (final participant in participants) {
       participant.sessionsDoneToday = 0;
     }
 
-    return Participants._(
+    return Participants(
+      savedAt: savedAt,
       all: participants,
       mustFollowForFaming: mustFollowForFaming,
       whitelist: whitelist,
@@ -244,31 +260,57 @@ class Participants extends ChangeNotifier {
   static Participants of(BuildContext context, {listen = true}) =>
       Provider.of<Participants>(context, listen: listen);
 
-  Participants._({
+  Participants({
+    required DateTime? savedAt,
     required this.all,
     required this.mustFollowForFaming,
     required String whitelist,
     required String blacklist,
-  })  : _whitelist = [],
+  })  : _savedAt = savedAt,
+        _whitelist = [],
         _blacklist = [] {
     this.whitelist = whitelist; // Fill the whitelist
     this.blacklist = blacklist; // Fill the blacklist
   }
 
-  Map<String, dynamic> serialize() =>
-      {'participants': all.map((e) => e.serialize()).toList()};
+  Map<String, dynamic> serialize() => {
+        'savedAt': _savedAt?.toIso8601String(),
+        'participants': all.map((e) => e.serialize()).toList()
+      };
+
+  void copyFrom(
+    Participants participants, {
+    required bool mustFollowForFaming,
+    required String whitelist,
+    required String blacklist,
+  }) {
+    _savedAt = participants._savedAt;
+    all.clear();
+    all.addAll(participants.all);
+    this.mustFollowForFaming = mustFollowForFaming;
+    this.whitelist = whitelist;
+    this.blacklist = blacklist;
+  }
 
   ///
   /// Save the current participants list to a file
-  Future<void> _save() async {
+  Future<void> save() async {
+    _savedAt = DateTime.now();
+
+    final serialized = serialize();
     if (kIsWeb) {
       final prefs = await SharedPreferences.getInstance();
-      prefs.setString(_saveFilename, jsonEncode(serialize()));
+      prefs.setString(_saveFilename, jsonEncode(serialized));
     } else {
       final file = File(_savePath);
       const encoder = JsonEncoder.withIndent('  ');
-      await file.writeAsString(encoder.convert(serialize()));
+      await file.writeAsString(encoder.convert(serialized));
     }
+
+    if (CloudManager.instance.isConnected) {
+      await CloudManager.instance.saveParticipants(serialized);
+    }
+
     notifyListeners();
   }
 
@@ -300,6 +342,6 @@ class Participants extends ChangeNotifier {
       all.add(participant);
     }
 
-    _save();
+    save();
   }
 }

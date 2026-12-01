@@ -10,6 +10,7 @@ import 'package:twitch_procastinator_puncher/models/app_fonts.dart';
 import 'package:twitch_procastinator_puncher/models/config.dart';
 import 'package:twitch_procastinator_puncher/models/preferenced_element.dart';
 import 'package:twitch_procastinator_puncher/models/preferenced_language.dart';
+import 'package:twitch_procastinator_puncher/providers/cloud_manager.dart';
 
 export 'package:twitch_procastinator_puncher/models/app_fonts.dart';
 
@@ -71,6 +72,12 @@ const Map<String, dynamic> _defaultValues = {
 
 class AppPreferences with ChangeNotifier {
   static String get _savepath => '${appDirectory.path}/$preferencesFilename';
+  DateTime? _savedAt;
+  DateTime? get savedAt => _savedAt;
+
+  bool forceUpdateFields = false;
+
+  CloudManager get cloud => CloudManager.instance;
 
   // Everything related to the language
   PreferencedLanguage texts;
@@ -235,18 +242,26 @@ class AppPreferences with ChangeNotifier {
 
   ///
   /// Save the current preferences to a file
-  void save() async {
-    if (!_isReadyToSave) return;
+  void save({bool forceSave = false}) async {
+    if (!_isReadyToSave && !forceSave) return;
 
     _isReadyToSave = false;
+    _savedAt = DateTime.now();
+
+    final serialized = serialize();
     if (kIsWeb) {
       final prefs = await SharedPreferences.getInstance();
-      prefs.setString(preferencesFilename, jsonEncode(serialize()));
+      prefs.setString(preferencesFilename, jsonEncode(serialized));
     } else {
       final file = File(_savepath);
       const encoder = JsonEncoder.withIndent('\t');
-      await file.writeAsString(encoder.convert(serialize()));
+      await file.writeAsString(encoder.convert(serialized));
     }
+
+    if (cloud.isConnected) {
+      cloud.savePreferences(serialized);
+    }
+
     notifyListeners();
   }
 
@@ -283,7 +298,7 @@ class AppPreferences with ChangeNotifier {
   /// Main constructor of the AppPreferences. If [reload] is false, then the
   /// previously saved folder is ignored
   static Future<AppPreferences> factory({bool reload = true}) async {
-    Future<String?> readPreferences() async {
+    Future<String?> readPreferencesFromDisk() async {
       // Read the previously saved preference file if it exists
       if (kIsWeb) {
         final prefs = await SharedPreferences.getInstance();
@@ -295,20 +310,32 @@ class AppPreferences with ChangeNotifier {
       }
     }
 
-    final preferencesAsString = await readPreferences();
     Map<String, dynamic>? previousPreferences;
-    if (reload && preferencesAsString != null) {
-      try {
-        previousPreferences = jsonDecode(preferencesAsString);
-      } catch (_) {
-        previousPreferences = null;
+    if (CloudManager.instance.isConnected) {
+      return (await CloudManager.instance.fetchPreferences()) ??
+          await fromSerialized(null);
+    } else {
+      final preferencesAsString = await readPreferencesFromDisk();
+      if (reload && preferencesAsString != null) {
+        try {
+          previousPreferences = jsonDecode(preferencesAsString);
+        } catch (_) {
+          previousPreferences = null;
+        }
       }
+      return fromSerialized(previousPreferences);
     }
+  }
 
+  static Future<AppPreferences> fromSerialized(
+      Map<String, dynamic>? previousPreferences) async {
     // Call the real constructor
     final nbSessions = await PreferencedInt.deserialize(
         previousPreferences?['nbSessions'], _defaultValues['nbSessions']);
     return AppPreferences._(
+        savedAt: previousPreferences?['savedAt'] == null
+            ? null
+            : DateTime.parse(previousPreferences!['savedAt']),
         nextTimeAskingForACoffee: await PreferencedInt.deserialize(
             previousPreferences?['nextTimeAskingForACoffee'],
             _defaultValues['nextTimeAskingForACoffee']),
@@ -354,8 +381,7 @@ class AppPreferences with ChangeNotifier {
             previousPreferences?['endBackgroundImage']),
         endCountdownSound: await PreferencedSoundFile.deserialize(
             previousPreferences?['endCountdownSound']),
-        endActiveSessionSound: await PreferencedSoundFile.deserialize(
-            previousPreferences?['endActiveSessionSound']),
+        endActiveSessionSound: await PreferencedSoundFile.deserialize(previousPreferences?['endActiveSessionSound']),
         endPauseSessionSound: await PreferencedSoundFile.deserialize(previousPreferences?['endPauseSessionSound']),
         endWorkingSound: await PreferencedSoundFile.deserialize(previousPreferences?['endWorkingSound']),
         backgroundColor: await PreferencedColor.deserialize(previousPreferences?['backgroundColor'], _defaultValues['backgroundColor']),
@@ -391,7 +417,63 @@ class AppPreferences with ChangeNotifier {
         textHallOfFameTotal: await PreferencedText.deserialize(previousPreferences?['textHallOfFameTotal'], _defaultValues['textHallOfFameTotal']));
   }
 
+  void copyFrom(AppPreferences newPreferences) {
+    _savedAt = newPreferences._savedAt;
+    texts = newPreferences.texts;
+    nbSessions = newPreferences.nbSessions;
+    usePreSessionCountdown = newPreferences.usePreSessionCountdown;
+    preSessionCountdownDuration = newPreferences.preSessionCountdownDuration;
+    managerSessionIndividually = newPreferences.managerSessionIndividually;
+    sessionDurations = newPreferences.sessionDurations;
+    pauseDurations = newPreferences.pauseDurations;
+    countdownBackgroundImage = newPreferences.countdownBackgroundImage;
+    activeBackgroundImage = newPreferences.activeBackgroundImage;
+    pauseBackgroundImage = newPreferences.pauseBackgroundImage;
+    endBackgroundImage = newPreferences.endBackgroundImage;
+    endCountdownSound = newPreferences.endCountdownSound;
+    endActiveSessionSound = newPreferences.endActiveSessionSound;
+    endPauseSessionSound = newPreferences.endPauseSessionSound;
+    endWorkingSound = newPreferences.endWorkingSound;
+    backgroundColor = newPreferences.backgroundColor;
+    backgroundColorHallOfFame = newPreferences.backgroundColorHallOfFame;
+    fontPomodoro = newPreferences.fontPomodoro;
+    textColorHallOfFame = newPreferences.textColorHallOfFame;
+    textDuringInitialization = newPreferences.textDuringInitialization;
+    textDuringPreSessionCountdown =
+        newPreferences.textDuringPreSessionCountdown;
+    textDuringActiveSession = newPreferences.textDuringActiveSession;
+    textDuringPauseSession = newPreferences.textDuringPauseSession;
+    textDuringPause = newPreferences.textDuringPause;
+    textDone = newPreferences.textDone;
+    automaticResponses = newPreferences.automaticResponses;
+    rewardRedemptions = newPreferences.rewardRedemptions;
+    saveToTextFile = newPreferences.saveToTextFile;
+    useHallOfFame = newPreferences.useHallOfFame;
+    mustFollowForFaming = newPreferences.mustFollowForFaming;
+    hallOfFameScrollVelocity = newPreferences.hallOfFameScrollVelocity;
+    textTimerHasStarted = newPreferences.textTimerHasStarted;
+    textTimerPreSessionCountdownHasEnded =
+        newPreferences.textTimerPreSessionCountdownHasEnded;
+    textTimerActiveSessionHasEnded =
+        newPreferences.textTimerActiveSessionHasEnded;
+    textTimerPauseHasEnded = newPreferences.textTimerPauseHasEnded;
+    textTimerWorkingHasEnded = newPreferences.textTimerWorkingHasEnded;
+    textNewcomersGreetings = newPreferences.textNewcomersGreetings;
+    textUserHasConnectedGreetings =
+        newPreferences.textUserHasConnectedGreetings;
+    textWhitelist = newPreferences.textWhitelist;
+    textBlacklist = newPreferences.textBlacklist;
+    fontHallOfFame = newPreferences.fontHallOfFame;
+    textHallOfFameTitle = newPreferences.textHallOfFameTitle;
+    textHallOfFameName = newPreferences.textHallOfFameName;
+    textHallOfFameToday = newPreferences.textHallOfFameToday;
+    textHallOfFameAlltime = newPreferences.textHallOfFameAlltime;
+    textHallOfFameTotal = newPreferences.textHallOfFameTotal;
+    _addAllCallbacks();
+  }
+
   AppPreferences._({
+    required DateTime? savedAt,
     required Directory lastVisitedDirectory,
     required this.texts,
     required this.nbSessions,
@@ -440,7 +522,8 @@ class AppPreferences with ChangeNotifier {
     required this.textHallOfFameToday,
     required this.textHallOfFameAlltime,
     required this.textHallOfFameTotal,
-  })  : _lastVisitedDirectory = lastVisitedDirectory,
+  })  : _savedAt = savedAt,
+        _lastVisitedDirectory = lastVisitedDirectory,
         _nextTimeAskingForACoffee = nextTimeAskingForACoffee {
     _addAllCallbacks();
 
@@ -461,6 +544,7 @@ class AppPreferences with ChangeNotifier {
   ///
   /// Serialize all the values
   Map<String, dynamic> serialize({bool skipBinaryFiles = false}) => {
+        'savedAt': _savedAt?.toIso8601String(),
         'lastVisitedDirectory': _lastVisitedDirectory.path,
         'texts': texts.serialize(),
         'nbSessions': nbSessions.serialize(),

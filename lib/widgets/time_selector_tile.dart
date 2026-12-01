@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
 import 'package:twitch_procastinator_puncher/models/helpers.dart';
 import 'package:twitch_procastinator_puncher/models/preferenced_element.dart';
+import 'package:twitch_procastinator_puncher/providers/app_preferences.dart';
 
 class TimeOnlyInputFormatter extends TextInputFormatter {
   static final _reg = RegExp(r'^(\d*)(:(\d{0,2}))?$'); // Any format mm:ss or mm
@@ -56,6 +57,22 @@ class TimeSelectorTile extends StatefulWidget {
 class _TimeSelectorTileState extends State<TimeSelectorTile> {
   late final _controller =
       TextEditingController(text: durationAsString(widget.initialValue.value));
+
+  @override
+  void didUpdateWidget(covariant TimeSelectorTile oldWidget) {
+    final preferences = AppPreferences.of(context, listen: false);
+    if (preferences.forceUpdateFields) {
+      _controller.text = widget.initialValue.toString();
+    }
+    super.didUpdateWidget(oldWidget);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

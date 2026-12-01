@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
+import 'package:twitch_procastinator_puncher/providers/app_preferences.dart';
 
 class _DigitOnly extends TextInputFormatter {
   static final _reg = RegExp(r'^\d+$'); // any number
@@ -33,6 +34,22 @@ class IntSelectorTile extends StatefulWidget {
 class _IntSelectorTileState extends State<IntSelectorTile> {
   late final _controller =
       TextEditingController(text: widget.initialValue.toString());
+
+  @override
+  void didUpdateWidget(covariant IntSelectorTile oldWidget) {
+    final preferences = AppPreferences.of(context, listen: false);
+    if (preferences.forceUpdateFields) {
+      _controller.text = widget.initialValue.toString();
+    }
+    super.didUpdateWidget(oldWidget);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

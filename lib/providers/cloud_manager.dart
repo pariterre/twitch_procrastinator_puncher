@@ -1,0 +1,139 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:twitch_procastinator_puncher/helpers/generic_listener.dart';
+import 'package:twitch_procastinator_puncher/models/participant.dart';
+import 'package:twitch_procastinator_puncher/providers/app_preferences.dart';
+import 'package:twitch_procastinator_puncher/providers/participants.dart';
+
+export 'package:firebase_auth/firebase_auth.dart';
+
+class CloudManager {
+  bool get useCloudManager => kIsWeb;
+
+  ///
+  /// Create the singleton
+  static CloudManager? _instance;
+  CloudManager._() {
+    if (useCloudManager) {
+      FirebaseAuth.instance
+          .authStateChanges()
+          .listen(_notifyForAuthStateChanges);
+    }
+  }
+
+  static CloudManager get instance {
+    _instance ??= CloudManager._();
+    return _instance!;
+  }
+
+  final _initializeCompleter = Completer<bool>();
+  Future<void> initialize() async {
+    await _initializeCompleter.future;
+  }
+
+  User? _user;
+  bool get isConnected => _user != null;
+  bool get isNotConnected => !isConnected;
+  final onConnectionStatusChanged = GenericListener();
+  void _notifyForAuthStateChanges(User? user) {
+    if (!_initializeCompleter.isCompleted) _initializeCompleter.complete(true);
+    _user = user;
+    onConnectionStatusChanged.notifyListeners((callback) => callback());
+  }
+
+  /// SignIn via email
+  Future<User?> signIn(
+      {required String email, required String password}) async {
+    try {
+      final user = (await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      ))
+          .user;
+
+      return user;
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<User?> createUser(
+      {required String email, required String password}) async {
+    try {
+      return (await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      ))
+          .user;
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<void> disconnect() async {
+    await FirebaseAuth.instance.signOut();
+  }
+
+  Future<AppPreferences?> fetchPreferences() async {
+    if (isNotConnected) return null;
+
+    final db = FirebaseFirestore.instance;
+    final preferencesData = (await db
+            .collection('users')
+            .doc(_user!.uid)
+            .collection('data')
+            .doc('preferences')
+            .get())
+        .data();
+    return await AppPreferences.fromSerialized(preferencesData);
+  }
+
+  Future<void> savePreferences(Map<String, dynamic> data) async {
+    final db = FirebaseFirestore.instance;
+    await db
+        .collection('users')
+        .doc(_user!.uid)
+        .collection('data')
+        .doc('preferences')
+        .set(data);
+  }
+
+  Future<Participants?> fetchParticipants() async {
+    if (isNotConnected) return null;
+
+    final db = FirebaseFirestore.instance;
+    final participantsData = (await db
+            .collection('users')
+            .doc(_user!.uid)
+            .collection('data')
+            .doc('participants')
+            .get())
+        .data();
+
+    return Participants(
+      savedAt: participantsData?['savedAt'] == null
+          ? null
+          : DateTime.parse(participantsData!['savedAt']),
+      all: (participantsData?['participants'] as List?)
+              ?.map<Participant>((map) => Participant.deserialize(map))
+              .toList() ??
+          [],
+      blacklist: '',
+      mustFollowForFaming: false,
+      whitelist: '',
+    );
+  }
+
+  Future<void> saveParticipants(Map<String, dynamic> data) async {
+    final db = FirebaseFirestore.instance;
+    await db
+        .collection('users')
+        .doc(_user!.uid)
+        .collection('data')
+        .doc('participants')
+        .set(data);
+  }
+}

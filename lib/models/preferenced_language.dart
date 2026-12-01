@@ -139,6 +139,123 @@ class PreferencedLanguage extends PreferencedElement {
     }
   }
 
+  String get controllerConnectCloud {
+    switch (_current) {
+      case Language.english:
+        return 'Connect to cloud';
+      case Language.french:
+        return 'Connecter au nuage';
+    }
+  }
+
+  String get controllerDisconnectCloud {
+    switch (_current) {
+      case Language.english:
+        return 'Disconnect to cloud';
+      case Language.french:
+        return 'Déconnecter\ndu nuage';
+    }
+  }
+
+  String get controllerConnectCloudTitle {
+    switch (_current) {
+      case Language.english:
+        return 'Connect to cloud';
+      case Language.french:
+        return 'Connexion au nuage';
+    }
+  }
+
+  String get controllerConnectCloudEmail {
+    switch (_current) {
+      case Language.english:
+        return 'Email';
+      case Language.french:
+        return 'Courriel';
+    }
+  }
+
+  String get controllerConnectCloudPassword {
+    switch (_current) {
+      case Language.english:
+        return 'Password';
+      case Language.french:
+        return 'Mot de passe';
+    }
+  }
+
+  String get controllerConnectCloudIsNotNew {
+    switch (_current) {
+      case Language.english:
+        return 'Register as a new user';
+      case Language.french:
+        return 'Se connecter en tant que nouvel utilisateur';
+    }
+  }
+
+  String get controllerConnectCloudIsNew {
+    switch (_current) {
+      case Language.english:
+        return 'Register as a user';
+      case Language.french:
+        return 'Se connecter en tant qu\'utilisateur';
+    }
+  }
+
+  String get controllerConnectCloudFailed {
+    switch (_current) {
+      case Language.english:
+        return 'Connection failed';
+      case Language.french:
+        return 'La connexion a échouée';
+    }
+  }
+
+  String get controllerConnectCloudPreferencesTitle {
+    switch (_current) {
+      case Language.english:
+        return 'Which preferences to keep?';
+      case Language.french:
+        return 'Quelle préférences conserver?';
+    }
+  }
+
+  String get controllerConnectCloudParticipantsTitle {
+    switch (_current) {
+      case Language.english:
+        return 'Which participants to keep?';
+      case Language.french:
+        return 'Quelle participants conserver?';
+    }
+  }
+
+  String get controllerConnectCloudPreferencesLocal {
+    switch (_current) {
+      case Language.english:
+        return 'Local';
+      case Language.french:
+        return 'Locale';
+    }
+  }
+
+  String get controllerConnectCloudPreferencesCloud {
+    switch (_current) {
+      case Language.english:
+        return 'Cloud';
+      case Language.french:
+        return 'Nuage';
+    }
+  }
+
+  String get controllerConnectCloudPreferencesUnkwnownDate {
+    switch (_current) {
+      case Language.english:
+        return 'Unknown date';
+      case Language.french:
+        return 'Date inconnue';
+    }
+  }
+
   String get controllerConnectTwitch {
     switch (_current) {
       case Language.english:

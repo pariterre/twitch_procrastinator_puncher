@@ -1,6 +1,7 @@
 import 'package:arrow_pad/arrow_pad.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:twitch_procastinator_puncher/models/app_theme.dart';
+import 'package:twitch_procastinator_puncher/providers/app_preferences.dart';
 import 'package:twitch_procastinator_puncher/widgets/color_selector_tile.dart';
 import 'package:twitch_procastinator_puncher/widgets/plus_or_minus.dart';
 
@@ -33,6 +34,22 @@ class StringSelectorTile extends StatefulWidget {
 class _StringSelectorTileState extends State<StringSelectorTile> {
   late final _controller = TextEditingController(text: widget.initialText);
   bool _configExpanded = false;
+
+  @override
+  void didUpdateWidget(covariant StringSelectorTile oldWidget) {
+    final preferences = AppPreferences.of(context, listen: false);
+    if (preferences.forceUpdateFields) {
+      _controller.text = widget.initialText.toString();
+    }
+    super.didUpdateWidget(oldWidget);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

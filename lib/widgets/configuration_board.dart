@@ -20,6 +20,7 @@ import 'package:twitch_procastinator_puncher/widgets/are_you_sure_dialog.dart';
 import 'package:twitch_procastinator_puncher/widgets/bool_selector_tile.dart';
 import 'package:twitch_procastinator_puncher/widgets/checkbox_tile.dart';
 import 'package:twitch_procastinator_puncher/widgets/color_selector_tile.dart';
+import 'package:twitch_procastinator_puncher/widgets/connect_to_cloud_dialog.dart';
 import 'package:twitch_procastinator_puncher/widgets/dropmenu_selector_tile.dart';
 import 'package:twitch_procastinator_puncher/widgets/file_selector_tile.dart';
 import 'package:twitch_procastinator_puncher/widgets/info_tooltip.dart';
@@ -66,6 +67,7 @@ class ConfigurationBoard extends StatelessWidget {
   Widget build(BuildContext context) {
     final windowHeight = MediaQuery.of(context).size.height;
     final padding = ThemePadding.normal(context);
+    AppPreferences.of(context);
 
     return Container(
       width: windowHeight * 0.5,
@@ -293,36 +295,43 @@ class ConfigurationBoard extends StatelessWidget {
                   )),
             ],
           ),
-          if (twitchStatus != TwitchStatus.initializing &&
-              connectToTwitch != null)
-            Center(
-              child: Padding(
-                padding: EdgeInsets.only(top: padding),
-                child: ElevatedButton(
-                  onPressed: () async {
-                    final answer = await showDialog<bool>(
-                        context: context,
-                        builder: (context) => AreYouSureDialog(
-                              title: preferences
-                                  .texts.controllerReconnectTwitchConfirm,
-                              content: preferences
-                                  .texts.controllerReconnectTwitchContent,
-                            ));
-                    if (answer == null || !answer) return;
+          Center(
+            child: Padding(
+              padding: EdgeInsets.only(top: padding),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  if (preferences.cloud.useCloudManager)
+                    const _ConnectCloudButton(),
+                  if (twitchStatus != TwitchStatus.initializing &&
+                      connectToTwitch != null)
+                    ElevatedButton(
+                      onPressed: () async {
+                        final answer = await showDialog<bool>(
+                            context: context,
+                            builder: (context) => AreYouSureDialog(
+                                  title: preferences
+                                      .texts.controllerReconnectTwitchConfirm,
+                                  content: preferences
+                                      .texts.controllerReconnectTwitchContent,
+                                ));
+                        if (answer == null || !answer) return;
 
-                    connectToTwitch!();
-                  },
-                  style: ThemeButton.elevated,
-                  child: Text(
-                      twitchStatus == TwitchStatus.connected
-                          ? preferences.texts.controllerReconnectTwitch
-                          : preferences.texts.controllerConnectTwitch,
-                      style: TextStyle(
-                          color: Colors.black,
-                          fontSize: ThemeSize.text(context))),
-                ),
+                        connectToTwitch!();
+                      },
+                      style: ThemeButton.elevated,
+                      child: Text(
+                          twitchStatus == TwitchStatus.connected
+                              ? preferences.texts.controllerReconnectTwitch
+                              : preferences.texts.controllerConnectTwitch,
+                          style: TextStyle(
+                              color: Colors.black,
+                              fontSize: ThemeSize.text(context))),
+                    ),
+                ],
               ),
             ),
+          ),
         ],
       ),
     );
@@ -1361,6 +1370,61 @@ class ConfigurationBoard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ConnectCloudButton extends StatefulWidget {
+  const _ConnectCloudButton();
+
+  @override
+  State<_ConnectCloudButton> createState() => _ConnectCloudButtonState();
+}
+
+class _ConnectCloudButtonState extends State<_ConnectCloudButton> {
+  @override
+  void initState() {
+    super.initState();
+
+    AppPreferences.of(context, listen: false)
+        .cloud
+        .onConnectionStatusChanged
+        .listen(_refresh);
+  }
+
+  @override
+  void dispose() {
+    AppPreferences.of(context, listen: false)
+        .cloud
+        .onConnectionStatusChanged
+        .cancel(_refresh);
+
+    super.dispose();
+  }
+
+  void _refresh() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final preferences = AppPreferences.of(context);
+
+    return ElevatedButton(
+      onPressed: () async {
+        if (preferences.cloud.isConnected) {
+          await preferences.cloud.disconnect();
+        } else {
+          await showDialog<bool>(
+              context: context, builder: (context) => ConnectToCloudDialog());
+        }
+      },
+      style: ThemeButton.elevated,
+      child: Text(
+          preferences.cloud.isConnected
+              ? preferences.texts.controllerDisconnectCloud
+              : preferences.texts.controllerConnectCloud,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              color: Colors.black, fontSize: ThemeSize.text(context))),
     );
   }
 }
