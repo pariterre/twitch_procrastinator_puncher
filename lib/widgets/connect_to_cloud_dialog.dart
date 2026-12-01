@@ -41,8 +41,8 @@ class _ConnectToCloudDialogState extends State<ConnectToCloudDialog> {
   }
 
   void _validatePassword() {
-    final regexp = RegExp(
-        r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$');
+    final regexp =
+        RegExp(r'^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s])\S+$');
     setState(() {
       _passwordIsValid = regexp.hasMatch(_passwordController.text);
       _repeatPasswordIsValid = false;
