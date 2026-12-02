@@ -31,7 +31,7 @@ client:
 	cd $${PROJECT_FOLDER}; \
 	flutter clean; \
 	flutter pub get; \
-	flutter build web --release; \
+	flutter build web --wasm --release; \
 	cd $(BASE_FOLDER); \
 	ssh $${PROCRASPUNCHER_SSH_USER}@$${PROCRASPUNCHER_SSH_SERVER} "cd $${PROCRASPUNCHER_SSH_FOLDER_CLIENT} && find . $(addprefix ! -name ,$(FOLDER_TO_KEEP)) -delete"; \
 	rsync -azvP $${PROJECT_FOLDER}/$(WEB_BUILD_FOLDER)/ $${PROCRASPUNCHER_SSH_USER}@$${PROCRASPUNCHER_SSH_SERVER}:$${PROCRASPUNCHER_SSH_FOLDER_CLIENT}; \

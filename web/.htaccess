@@ -1,0 +1,8 @@
+# Correct MIME types for the Flutter WebAssembly build. Without these, Apache
+# serves .mjs/.wasm as "application/vnd.dart" and Chrome (and OBS) refuse to
+# load the app.
+<IfModule mod_mime.c>
+  RemoveType .mjs .wasm
+  AddType text/javascript .mjs
+  AddType application/wasm .wasm
+</IfModule>
