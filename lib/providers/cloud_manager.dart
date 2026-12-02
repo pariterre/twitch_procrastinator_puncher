@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:twitch_procastinator_puncher/helpers/generic_listener.dart';
+import 'package:twitch_procastinator_puncher/helpers/normalize_cloud_data.dart';
 import 'package:twitch_procastinator_puncher/models/participant.dart';
 import 'package:twitch_procastinator_puncher/providers/app_preferences.dart';
 import 'package:twitch_procastinator_puncher/providers/participants.dart';
@@ -82,13 +83,13 @@ class CloudManager {
     if (isNotConnected) return null;
 
     final db = FirebaseFirestore.instance;
-    final preferencesData = (await db
+    final preferencesData = normalizeCloudData((await db
             .collection('users')
             .doc(_user!.uid)
             .collection('data')
             .doc('preferences')
             .get())
-        .data();
+        .data()) as Map<String, dynamic>?;
 
     // Put all the binary files into the serialized data
     Future<void> fetchAndPushBinaryData(
@@ -152,13 +153,13 @@ class CloudManager {
     if (isNotConnected) return null;
 
     final db = FirebaseFirestore.instance;
-    final participantsData = (await db
+    final participantsData = normalizeCloudData((await db
             .collection('users')
             .doc(_user!.uid)
             .collection('data')
             .doc('participants')
             .get())
-        .data();
+        .data()) as Map<String, dynamic>?;
 
     return Participants(
       savedAt: participantsData?['savedAt'] == null

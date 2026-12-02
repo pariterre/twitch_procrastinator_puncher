@@ -253,12 +253,14 @@ class PreferencedImageFile extends PreferencedFile {
       if (raw == null) return PreferencedImageFile();
 
       return PreferencedImageFile.fromRaw(
-          Uint8List.fromList((raw as List).map<int>((e) => e).toList()),
-          size: map?['size']);
+          Uint8List.fromList(
+              (raw as List).map<int>((e) => (e as num).toInt()).toList()),
+          size: (map?['size'] as num?)?.toDouble());
     } else {
       final filepath = map?['filepath'];
       if (filepath == null) return PreferencedImageFile();
-      return await PreferencedImageFile.fromPath(filepath, size: map?['size']);
+      return await PreferencedImageFile.fromPath(filepath,
+          size: (map?['size'] as num?)?.toDouble());
     }
   }
 
@@ -319,19 +321,22 @@ class PreferencedSoundFile extends PreferencedFile {
     if (kIsWeb) {
       final raw = map?['raw'];
       if (raw == null) {
-        return PreferencedSoundFile(volume: map?['volume'] ?? 1.0);
+        return PreferencedSoundFile(
+            volume: (map?['volume'] as num?)?.toDouble() ?? 1.0);
       }
 
       return PreferencedSoundFile.fromRaw(
-          Uint8List.fromList((raw as List).map<int>((e) => e).toList()),
-          volume: map?['volume'] ?? 1.0);
+          Uint8List.fromList(
+              (raw as List).map<int>((e) => (e as num).toInt()).toList()),
+          volume: (map?['volume'] as num?)?.toDouble() ?? 1.0);
     } else {
       final filepath = map?['filepath'];
       if (filepath == null) {
-        return PreferencedSoundFile(volume: map?['volume'] ?? 1.0);
+        return PreferencedSoundFile(
+            volume: (map?['volume'] as num?)?.toDouble() ?? 1.0);
       }
       return await PreferencedSoundFile.fromPath(filepath,
-          volume: map?['volume'] ?? 1.0);
+          volume: (map?['volume'] as num?)?.toDouble() ?? 1.0);
     }
   }
 }
@@ -456,10 +461,13 @@ class TextOnTimer extends PreferencedText {
       [String defaultValue = '']) async {
     final text = map?['text'] ?? defaultValue;
     final offset = map?['offset'] ?? [0.0, 150.0];
-    final size = map?['size'] ?? 1.0;
+    final size = (map?['size'] as num?)?.toDouble() ?? 1.0;
     final color = Color(map?['color'] ?? 0xFF000000);
     return TextOnTimer(text,
-        offset: Offset(offset[0], offset[1]), size: size, color: color);
+        offset: Offset(
+            (offset[0] as num).toDouble(), (offset[1] as num).toDouble()),
+        size: size,
+        color: color);
   }
 
   @override
