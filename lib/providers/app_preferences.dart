@@ -259,7 +259,7 @@ class AppPreferences with ChangeNotifier {
     }
 
     if (cloud.isConnected) {
-      cloud.savePreferences(serialized);
+      await cloud.savePreferences(serialized);
     }
 
     notifyListeners();
@@ -540,6 +540,19 @@ class AppPreferences with ChangeNotifier {
   void _setLastVisited(Directory path) {
     _lastVisitedDirectory = path;
   }
+
+  ///
+  /// All the keys in the serialized data that holds a raw field with raw data
+  static List<String> get rawBinarySerializedKeys => [
+        'countdownBackgroundImage',
+        'activeBackgroundImage',
+        'pauseBackgroundImage',
+        'endBackgroundImage',
+        'endCountdownSound',
+        'endActiveSessionSound',
+        'endPauseSessionSound',
+        'endWorkingSound',
+      ];
 
   ///
   /// Serialize all the values
