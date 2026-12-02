@@ -62,7 +62,7 @@ class _TimeSelectorTileState extends State<TimeSelectorTile> {
   void didUpdateWidget(covariant TimeSelectorTile oldWidget) {
     final preferences = AppPreferences.of(context, listen: false);
     if (preferences.forceUpdateFields) {
-      _controller.text = widget.initialValue.toString();
+      _controller.text = durationAsString(widget.initialValue.value);
     }
     super.didUpdateWidget(oldWidget);
   }
