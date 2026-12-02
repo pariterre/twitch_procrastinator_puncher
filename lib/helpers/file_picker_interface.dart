@@ -4,7 +4,7 @@ import 'package:file_picker/file_picker.dart' as fp;
 import 'package:file_sender/file_sender.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:universal_html/html.dart' as html;
+import 'package:twitch_procastinator_puncher/helpers/download_file/download_file.dart';
 import 'package:web_socket_client/web_socket_client.dart' as ws;
 
 class FilePickerInterface {
@@ -58,21 +58,7 @@ class FilePickerInterface {
         throw 'saveFile is currently only implemented for web-based interface';
       }
 
-      final bytes = utf8.encode(data);
-      final blob = html.Blob([bytes]);
-      final url = html.Url.createObjectUrlFromBlob(blob);
-      final anchor = html.document.createElement('a') as html.AnchorElement
-        ..href = url
-        ..style.display = 'none'
-        ..download = filename;
-      html.document.body!.children.add(anchor);
-
-      // download
-      anchor.click();
-
-      // cleanup
-      html.document.body!.children.remove(anchor);
-      html.Url.revokeObjectUrl(url);
+      downloadFile(utf8.encode(data), filename: filename);
     }
   }
 }
